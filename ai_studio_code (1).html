@@ -1,0 +1,2544 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0A1F3C" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>PU – PICKING UNITARIO | Gestión Operativa</title>
+
+  <!-- Librerías funcionales gratuitas (CDN) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+
+  <style>
+    /* =========================================================================
+       PALETA ESTRICTA: AZUL MARINO, TURQUESA, BLANCO, VERDE Y ROJO — CERO GRIS
+       ========================================================================= */
+    :root {
+      --navy-950: #051020;
+      --navy-900: #0A1F3C;
+      --navy-800: #102B52;
+      --navy-700: #183E73;
+      --navy-600: #225496;
+
+      --turq-700: #007EA7;
+      --turq-600: #0096C7;
+      --turq-500: #00B4D8;
+      --turq-400: #33CBE8;
+      --turq-200: #B3EEFA;
+      --turq-100: #E0F9FD;
+      --turq-50:  #F2FCFE;
+
+      --white:    #FFFFFF;
+
+      --green-700: #047857;
+      --green-600: #059669;
+      --green-500: #10B981;
+      --green-100: #DCFCE7;
+      --green-50:  #ECFDF5;
+
+      --red-700:   #B91C1C;
+      --red-600:   #DC2626;
+      --red-500:   #EF4444;
+      --red-100:   #FEE2E2;
+      --red-50:    #FEF2F2;
+
+      --shadow-navy: 0 8px 24px rgba(10, 31, 60, 0.12);
+      --shadow-sm:   0 2px 10px rgba(10, 31, 60, 0.08);
+      --radius-lg:   16px;
+      --radius-md:   12px;
+      --radius-sm:   8px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: rgba(0, 180, 216, 0.2);
+    }
+
+    html, body {
+      font-family: 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--turq-50);
+      color: var(--navy-900);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Scrollbar sin gris */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: var(--turq-100); }
+    ::-webkit-scrollbar-thumb { background: var(--turq-600); border-radius: 99px; }
+
+    /* Layout Principal PC + Android */
+    .app-shell {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* Sidebar PC */
+    .sidebar {
+      width: 265px;
+      background: linear-gradient(180deg, var(--navy-950) 0%, var(--navy-900) 100%);
+      color: var(--white);
+      display: flex;
+      flex-direction: column;
+      padding: 20px 16px;
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      z-index: 40;
+      border-right: 3px solid var(--turq-500);
+    }
+
+    .brand-box {
+      padding: 8px 10px 18px;
+      border-bottom: 1px solid var(--navy-700);
+      margin-bottom: 18px;
+    }
+
+    .brand-badge {
+      display: inline-block;
+      background: var(--turq-500);
+      color: var(--navy-950);
+      font-weight: 900;
+      font-size: 11px;
+      letter-spacing: 1px;
+      padding: 3px 9px;
+      border-radius: 99px;
+      margin-bottom: 8px;
+      text-transform: uppercase;
+    }
+
+    .brand-title {
+      font-size: 19px;
+      font-weight: 800;
+      line-height: 1.2;
+      color: var(--white);
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--turq-200);
+      margin-top: 4px;
+    }
+
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+    }
+
+    .nav-btn {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      width: 100%;
+      padding: 12px 14px;
+      border: 1px solid transparent;
+      border-radius: var(--radius-md);
+      background: transparent;
+      color: var(--turq-100);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.18s ease;
+    }
+
+    .nav-btn:hover {
+      background: var(--navy-800);
+      color: var(--white);
+      border-color: var(--navy-700);
+    }
+
+    .nav-btn.active {
+      background: var(--turq-500);
+      color: var(--navy-950);
+      font-weight: 800;
+      box-shadow: 0 4px 14px rgba(0, 180, 216, 0.35);
+    }
+
+    .sidebar-footer {
+      border-top: 1px solid var(--navy-700);
+      padding-top: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    /* Main Content */
+    .main-area {
+      flex: 1;
+      margin-left: 265px;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    /* Topbar */
+    .topbar {
+      background: var(--white);
+      border-bottom: 2px solid var(--turq-200);
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .mobile-brand {
+      display: none;
+      font-weight: 900;
+      font-size: 15px;
+      color: var(--navy-900);
+    }
+
+    .shift-selector {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--turq-100);
+      padding: 4px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--turq-200);
+    }
+
+    .shift-pill {
+      padding: 7px 12px;
+      border-radius: var(--radius-sm);
+      border: none;
+      background: transparent;
+      color: var(--navy-900);
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .shift-pill.active {
+      background: var(--navy-900);
+      color: var(--white);
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Status Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 99px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+
+    .badge-green  { background: var(--green-100); color: var(--green-700); border-color: var(--green-500); }
+    .badge-red    { background: var(--red-100);   color: var(--red-700);   border-color: var(--red-500); }
+    .badge-turq   { background: var(--turq-100);  color: var(--turq-700);  border-color: var(--turq-500); }
+    .badge-navy   { background: var(--navy-900);  color: var(--white);     border-color: var(--navy-700); }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .dot-green { background: var(--green-600); }
+    .dot-red   { background: var(--red-600); }
+    .dot-turq  { background: var(--turq-500); }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 10px 16px;
+      border-radius: var(--radius-sm);
+      border: 2px solid transparent;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      min-height: 40px;
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--navy-900);
+      color: var(--white);
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--navy-700); }
+
+    .btn-turq {
+      background: var(--turq-500);
+      color: var(--navy-950);
+    }
+    .btn-turq:hover:not(:disabled) { background: var(--turq-400); }
+
+    .btn-green {
+      background: var(--green-600);
+      color: var(--white);
+    }
+    .btn-green:hover:not(:disabled) { background: var(--green-700); }
+
+    .btn-red {
+      background: var(--red-600);
+      color: var(--white);
+    }
+    .btn-red:hover:not(:disabled) { background: var(--red-700); }
+
+    .btn-outline {
+      background: var(--white);
+      color: var(--navy-900);
+      border-color: var(--turq-500);
+    }
+    .btn-outline:hover:not(:disabled) { background: var(--turq-100); }
+
+    .btn-sm {
+      padding: 6px 11px;
+      font-size: 12px;
+      min-height: 32px;
+    }
+
+    /* Container & Views */
+    .content {
+      padding: 22px 24px 90px;
+      max-width: 1440px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .view-section { display: none; }
+    .view-section.active { display: block; animation: fadeIn 0.18s ease; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Cards & Grids */
+    .card {
+      background: var(--white);
+      border: 2px solid var(--turq-200);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .card-navy {
+      background: var(--navy-900);
+      color: var(--white);
+      border-color: var(--turq-500);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--navy-900);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-navy .card-title { color: var(--white); }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .kpi-card {
+      background: var(--white);
+      border: 2px solid var(--turq-200);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .kpi-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--turq-700);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .kpi-value {
+      font-size: 24px;
+      font-weight: 900;
+      color: var(--navy-900);
+    }
+
+    .kpi-sub {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--navy-700);
+    }
+
+    /* Banner de Estado Operativo */
+    .op-banner {
+      border-radius: var(--radius-lg);
+      padding: 16px 20px;
+      margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      border: 2px solid transparent;
+    }
+
+    .op-banner.active-work {
+      background: var(--green-50);
+      border-color: var(--green-500);
+      color: var(--navy-900);
+    }
+
+    .op-banner.paused-work {
+      background: var(--red-50);
+      border-color: var(--red-500);
+      color: var(--red-700);
+    }
+
+    /* Estaciones Grid */
+    .stations-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .station-card {
+      background: var(--white);
+      border: 2px solid var(--turq-500);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .station-card.unit-1-6 {
+      background: linear-gradient(135deg, var(--navy-900) 0%, var(--navy-800) 100%);
+      color: var(--white);
+      border-color: var(--turq-400);
+    }
+
+    .station-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      padding: 3px 9px;
+      border-radius: 99px;
+      background: var(--turq-100);
+      color: var(--navy-900);
+      align-self: flex-start;
+    }
+
+    .unit-1-6 .station-tag {
+      background: var(--turq-500);
+      color: var(--navy-950);
+    }
+
+    .worker-assigned-box {
+      padding: 11px 12px;
+      border-radius: var(--radius-md);
+      background: var(--turq-50);
+      border: 1px solid var(--turq-200);
+    }
+
+    .unit-1-6 .worker-assigned-box {
+      background: var(--navy-950);
+      border-color: var(--navy-600);
+      color: var(--white);
+    }
+
+    .worker-name-lg {
+      font-size: 17px;
+      font-weight: 800;
+    }
+
+    /* Módulos 7 al 12 Manual Distribution */
+    .m712-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .m712-worker-box {
+      background: var(--turq-50);
+      border: 2px solid var(--turq-200);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .module-chips {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .mod-chip {
+      padding: 7px 4px;
+      border-radius: var(--radius-sm);
+      border: 2px solid var(--turq-200);
+      background: var(--white);
+      color: var(--navy-900);
+      font-weight: 800;
+      font-size: 12px;
+      cursor: pointer;
+      text-align: center;
+      transition: 0.14s;
+    }
+
+    .mod-chip.selected {
+      background: var(--turq-500);
+      border-color: var(--navy-900);
+      color: var(--navy-950);
+    }
+
+    .mod-chip:disabled {
+      cursor: default;
+      opacity: 0.9;
+    }
+
+    .coverage-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 10px 14px;
+      background: var(--turq-50);
+      border: 1px solid var(--turq-200);
+      border-radius: var(--radius-md);
+      margin-bottom: 14px;
+    }
+
+    /* Formularios e Inputs */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field label {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--navy-900);
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 2px solid var(--turq-200);
+      background: var(--white);
+      color: var(--navy-900);
+      font-size: 14px;
+      font-weight: 600;
+      outline: none;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--turq-500);
+    }
+
+    /* Tablas sin gris */
+    .table-wrap {
+      overflow-x: auto;
+      border-radius: var(--radius-md);
+      border: 2px solid var(--turq-200);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--white);
+      min-width: 620px;
+    }
+
+    th {
+      background: var(--navy-900);
+      color: var(--white);
+      text-align: left;
+      padding: 11px 12px;
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--turq-100);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--navy-900);
+      vertical-align: middle;
+    }
+
+    tr:nth-child(even) td {
+      background: var(--turq-50);
+    }
+
+    /* Cola de rotación */
+    .queue-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 14px;
+      border-radius: var(--radius-md);
+      border: 2px solid var(--turq-200);
+      background: var(--white);
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    .queue-item.absent-row {
+      background: var(--red-50);
+      border-color: var(--red-500);
+    }
+
+    .queue-pos {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: var(--navy-900);
+      color: var(--white);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 13px;
+      flex-shrink: 0;
+    }
+
+    /* Modales */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 16, 32, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal-card {
+      background: var(--white);
+      border: 3px solid var(--turq-500);
+      border-radius: var(--radius-lg);
+      padding: 22px;
+      width: 100%;
+      max-width: 480px;
+      box-shadow: var(--shadow-navy);
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    /* Toast */
+    .toast-container {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 200;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 340px;
+    }
+
+    .toast {
+      padding: 12px 16px;
+      border-radius: var(--radius-md);
+      font-weight: 700;
+      font-size: 13px;
+      color: var(--white);
+      box-shadow: var(--shadow-navy);
+      border: 2px solid var(--white);
+    }
+
+    .toast-ok   { background: var(--green-600); }
+    .toast-err  { background: var(--red-600); }
+    .toast-info { background: var(--navy-900); border-color: var(--turq-400); }
+
+    /* Navegación inferior Android / Móvil */
+    .mobile-nav {
+      display: none;
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--navy-950);
+      border-top: 2px solid var(--turq-500);
+      z-index: 50;
+      padding: 6px 4px;
+      justify-content: space-around;
+    }
+
+    .mobile-nav-btn {
+      background: transparent;
+      border: none;
+      color: var(--turq-200);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 6px 8px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+    }
+
+    .mobile-nav-btn.active {
+      background: var(--turq-500);
+      color: var(--navy-950);
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 1120px) {
+      .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .m712-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .stations-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 860px) {
+      .sidebar { display: none; }
+      .main-area { margin-left: 0; }
+      .mobile-nav { display: flex; }
+      .mobile-brand { display: block; }
+      .topbar { padding: 10px 14px; }
+      .content { padding: 14px 12px 92px; }
+      .grid-2, .grid-3, .stations-grid, .m712-grid { grid-template-columns: 1fr; }
+      .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    }
+
+    @media (max-width: 440px) {
+      .grid-4 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<div class="app-shell">
+  <!-- SIDEBAR PC -->
+  <aside class="sidebar">
+    <div class="brand-box">
+      <span class="brand-badge">Operación en Vivo</span>
+      <div class="brand-title">PU – PICKING UNITARIO</div>
+      <div class="brand-sub">Control de Turnos, Módulos 1–12 y Auditoría</div>
+    </div>
+
+    <nav class="nav-list">
+      <button class="nav-btn active" onclick="switchView('dashboard')" data-view="dashboard">
+        <span>📊</span> Tablero Operativo
+      </button>
+      <button class="nav-btn" onclick="switchView('rotation')" data-view="rotation">
+        <span>🔄</span> Rotación y Pausa
+      </button>
+      <button class="nav-btn" onclick="switchView('workers')" data-view="workers">
+        <span>👷</span> Trabajadores y Ausencias
+      </button>
+      <button class="nav-btn" onclick="switchView('history')" data-view="history">
+        <span>📜</span> Historial y Reportes
+      </button>
+      <button class="nav-btn" onclick="switchView('admin')" data-view="admin">
+        <span>🔐</span> Admin y Sincronización
+      </button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div id="sidebarSyncBadge" class="badge badge-turq">
+        <span class="dot dot-turq"></span> Modo Local
+      </div>
+      <button id="sidebarAdminBtn" class="btn btn-turq btn-sm" onclick="openAdminModal()">
+        🔓 Acceso Administrador
+      </button>
+    </div>
+  </aside>
+
+  <!-- ÁREA PRINCIPAL -->
+  <div class="main-area">
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="mobile-brand">PU – PICKING UNITARIO</div>
+        <div class="shift-selector" id="shiftSelector">
+          <button class="shift-pill active" onclick="changeShift('Mañana')" data-shift="Mañana">Mañana</button>
+          <button class="shift-pill" onclick="changeShift('Tarde')" data-shift="Tarde">Tarde</button>
+          <button class="shift-pill" onclick="changeShift('Noche')" data-shift="Noche">Noche</button>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <span id="topOpStatusBadge" class="badge badge-green">
+          <span class="dot dot-green"></span> EN TRABAJO
+        </span>
+        <span id="topSyncBadge" class="badge badge-turq">
+          <span class="dot dot-turq"></span> Local
+        </span>
+        <button id="topAdminBtn" class="btn btn-primary btn-sm" onclick="openAdminModal()">
+          🔐 Modo Lectura
+        </button>
+      </div>
+    </header>
+
+    <main class="content">
+      <!-- ==================== VISTA 1: TABLERO ==================== -->
+      <section id="view-dashboard" class="view-section active">
+        <!-- Banner de Estado Operativo (En Trabajo vs Pausado) -->
+        <div id="opBanner" class="op-banner active-work">
+          <div>
+            <div style="font-size:17px; font-weight:900;" id="opBannerTitle">
+              ✅ OPERACIÓN ACTIVA — ROTACIÓN HABILITADA
+            </div>
+            <div style="font-size:13px; font-weight:600; margin-top:3px;" id="opBannerDesc">
+              Turno actual en ejecución normal. La rotación avanza en orden estricto sin saltar personas.
+            </div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button id="btnAdvanceTop" class="btn btn-primary admin-only" onclick="advanceRotation()">
+              🔄 Avanzar Rotación
+            </button>
+            <button id="btnTogglePauseTop" class="btn btn-red admin-only" onclick="togglePauseModal()">
+              ⏸️ Pausar por Falta de Trabajo
+            </button>
+          </div>
+        </div>
+
+        <!-- KPIs -->
+        <div class="grid-4">
+          <div class="kpi-card">
+            <span class="kpi-label">Ciclo de Rotación</span>
+            <span class="kpi-value" id="kpiCycle">#1</span>
+            <span class="kpi-sub" id="kpiShiftName">Turno Mañana</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Personal en Turno</span>
+            <span class="kpi-value" id="kpiActiveCount">0</span>
+            <span class="kpi-sub" id="kpiFixedReliefCount">0 Fijos / 0 Relevistas</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Ausencias Hoy</span>
+            <span class="kpi-value" id="kpiAbsentCount" style="color:var(--red-600);">0</span>
+            <span class="kpi-sub" id="kpiReplacedCount">0 con reemplazo</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Cobertura Mód. 7–12</span>
+            <span class="kpi-value" id="kpiM712Coverage">6/6</span>
+            <span class="kpi-sub">Distribución entre 4 trabajadores</span>
+          </div>
+        </div>
+
+        <!-- Estaciones Principales: M1-6 (Unidad), Auditorio, Auditoría Independiente -->
+        <div class="stations-grid" id="coreStationsGrid"></div>
+
+        <!-- Módulos 7 al 12: Distribución Manual entre 4 Trabajadores -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">🧩 Módulos 7 al 12 — Distribución Manual entre 4 Trabajadores</div>
+              <div style="font-size:12px; font-weight:600; color:var(--turq-700); margin-top:2px;">
+                Asigna manualmente qué módulos (7, 8, 9, 10, 11 y 12) atiende cada uno de los 4 trabajadores en este turno.
+              </div>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button class="btn btn-outline btn-sm admin-only" onclick="presetM712Balanced()">⚡ Equilibrar 7–12</button>
+              <button class="btn btn-red btn-sm admin-only" onclick="clearM712()">🧹 Limpiar Módulos</button>
+            </div>
+          </div>
+
+          <div class="coverage-bar" id="m712CoverageBar"></div>
+          <div class="m712-grid" id="m712WorkersGrid"></div>
+        </div>
+      </section>
+
+      <!-- ==================== VISTA 2: ROTACIÓN Y PAUSA ==================== -->
+      <section id="view-rotation" class="view-section">
+        <div class="grid-2">
+          <div class="card card-navy">
+            <div class="card-header">
+              <div class="card-title">🔄 Control de Rotación Automática</div>
+              <span class="badge badge-turq" id="rotCycleBadge">Ciclo #1</span>
+            </div>
+            <p style="font-size:13px; color:var(--turq-100); line-height:1.5; margin-bottom:14px;">
+              La cola garantiza un orden estricto: al avanzar, cada trabajador pasa a la siguiente posición sin saltarse a nadie. Si se pausa por falta de trabajo, la posición queda congelada exactamente donde se detuvo.
+            </p>
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+              <button class="btn btn-turq admin-only" onclick="advanceRotation()">
+                ▶️ Avanzar 1 Posición
+              </button>
+              <button class="btn btn-outline admin-only" onclick="revertRotation()">
+                ◀️ Retroceder 1 Posición
+              </button>
+              <button id="btnPauseRotView" class="btn btn-red admin-only" onclick="togglePauseModal()">
+                ⏸️ Pausar Rotación
+              </button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">📋 Reglas del Turno (<span id="rotShiftLabel">Mañana</span>)</div>
+            </div>
+            <ul style="font-size:13px; font-weight:600; line-height:1.7; padding-left:18px; color:var(--navy-900);">
+              <li><strong>Módulos 1 al 6:</strong> Funcionan siempre como <strong>1 sola unidad indivisible</strong>.</li>
+              <li><strong>Módulos 7 al 12:</strong> Ocupan <strong>4 puestos</strong> y sus módulos se distribuyen manualmente.</li>
+              <li><strong>Auditorio</strong> y <strong>Auditoría Independiente</strong> rotan en la misma cola.</li>
+              <li><strong>Ausencias:</strong> El titular ausente conserva su turno y es cubierto por un <strong>Relevista</strong>.</li>
+              <li><strong>Pausa sin trabajo:</strong> Congela el puntero y reanuda sin saltar personas.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">📑 Cola Actual de Rotación y Asignación de Puestos</div>
+            <button class="btn btn-primary btn-sm admin-only" onclick="syncQueueWithShiftWorkers()">
+              🔁 Sincronizar Trabajadores del Turno a la Cola
+            </button>
+          </div>
+          <div id="rotationQueueList"></div>
+        </div>
+      </section>
+
+      <!-- ==================== VISTA 3: TRABAJADORES Y AUSENCIAS ==================== -->
+      <section id="view-workers" class="view-section">
+        <div class="card admin-only" style="margin-bottom:18px;">
+          <div class="card-header">
+            <div class="card-title">➕ Registrar / Editar Trabajador</div>
+            <button id="btnCancelEditWorker" class="btn btn-outline btn-sm" style="display:none;" onclick="resetWorkerForm()">Cancelar Edición</button>
+          </div>
+          <form onsubmit="saveWorker(event)">
+            <input type="hidden" id="wEditId" />
+            <div class="form-grid">
+              <div class="field">
+                <label>Nombre Completo *</label>
+                <input type="text" id="wName" placeholder="Ej: Juan Pérez Soto" required />
+              </div>
+              <div class="field">
+                <label>Tipo de Trabajador *</label>
+                <select id="wType">
+                  <option value="FIJO">FIJO</option>
+                  <option value="RELEVISTA">RELEVISTA</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Turno Asignado *</label>
+                <select id="wShift">
+                  <option value="Mañana">Mañana</option>
+                  <option value="Tarde">Tarde</option>
+                  <option value="Noche">Noche</option>
+                  <option value="Rotativo">Cualquier Turno (Relevista)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Código / Teléfono (Opcional)</label>
+                <input type="text" id="wCode" placeholder="Ej: OP-014 / +569..." />
+              </div>
+            </div>
+            <button type="submit" class="btn btn-green">💾 Guardar Trabajador</button>
+          </form>
+        </div>
+
+        <div class="card" style="margin-bottom:18px;">
+          <div class="card-header">
+            <div class="card-title">👷 Nómina de Trabajadores (Fijos y Relevistas)</div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <select id="filterWorkerType" onchange="renderWorkers()" style="width:auto; padding:6px 10px;">
+                <option value="ALL">Todos los tipos</option>
+                <option value="FIJO">Solo FIJOS</option>
+                <option value="RELEVISTA">Solo RELEVISTAS</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Nombre</th>
+                  <th>Tipo</th>
+                  <th>Turno</th>
+                  <th>Estado Hoy</th>
+                  <th>Reemplazo</th>
+                  <th class="admin-only">Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="workersTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">🚨 Ausencias y Reemplazos Activos — Turno <span id="absShiftLabel">Mañana</span></div>
+          </div>
+          <div id="absencesSummaryList"></div>
+        </div>
+      </section>
+
+      <!-- ==================== VISTA 4: HISTORIAL Y REPORTES ==================== -->
+      <section id="view-history" class="view-section">
+        <div class="card" style="margin-bottom:18px;">
+          <div class="card-header">
+            <div class="card-title">📤 Exportar Reportes Profesionales</div>
+          </div>
+          <p style="font-size:13px; font-weight:600; color:var(--navy-700); margin-bottom:14px;">
+            Genera reportes completos con la asignación actual de Módulos 1–6 (Unidad), Módulos 7–12 (4 trabajadores), Auditorio, Auditoría Independiente, ausencias, reemplazos e historial operativo.
+          </p>
+          <div style="display:flex; gap:12px; flex-wrap:wrap;">
+            <button class="btn btn-red" onclick="exportPDF()">
+              📄 Descargar Reporte PDF
+            </button>
+            <button class="btn btn-green" onclick="exportExcel()">
+              📊 Descargar Reporte Excel (.xlsx)
+            </button>
+            <button class="btn btn-outline" onclick="exportJSONBackup()">
+              💾 Respaldo Completo JSON
+            </button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">📜 Historial de Movimientos, Pausas y Rotaciones</div>
+            <button class="btn btn-outline btn-sm admin-only" onclick="clearHistoryLogs()">🗑️ Limpiar Historial</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Fecha y Hora</th>
+                  <th>Turno</th>
+                  <th>Evento</th>
+                  <th>Detalle</th>
+                </tr>
+              </thead>
+              <tbody id="historyTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VISTA 5: ADMIN Y SINCRONIZACIÓN ==================== -->
+      <section id="view-admin" class="view-section">
+        <div class="grid-2">
+          <!-- Configuración Base de Datos Compartida Gratuita -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">☁️ Sincronización Multi-Teléfono (Firebase Gratis)</div>
+              <span id="dbStatusText" class="badge badge-turq">No Configurado</span>
+            </div>
+            <p style="font-size:13px; font-weight:600; color:var(--navy-700); line-height:1.5; margin-bottom:12px;">
+              Conecta la aplicación a <strong>Firebase Firestore (Plan Spark 100% gratuito)</strong> para que los cambios hechos en PC o Android se sincronicen automáticamente en todos los teléfonos en tiempo real.
+            </p>
+            <div class="field" style="margin-bottom:10px;">
+              <label>Pegar configuración de Firebase (JSON o código firebaseConfig)</label>
+              <textarea id="fbConfigInput" rows="5" placeholder='{
+  "apiKey": "AIza...",
+  "authDomain": "tu-proyecto.firebaseapp.com",
+  "projectId": "tu-proyecto",
+  "storageBucket": "tu-proyecto.appspot.com",
+  "messagingSenderId": "123456",
+  "appId": "1:123456:web:abc"
+}'></textarea>
+            </div>
+            <div class="field" style="margin-bottom:12px;">
+              <label>ID de Sala / Bodega Compartida</label>
+              <input type="text" id="fbRoomId" value="bodega_principal" placeholder="Ej: bodega_pu_01" />
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button class="btn btn-primary admin-only" onclick="saveFirebaseConfig()">🔗 Conectar y Sincronizar</button>
+              <button class="btn btn-turq admin-only" onclick="copyPhoneShareLink()">📲 Copiar Enlace para Teléfonos</button>
+              <button class="btn btn-red btn-sm admin-only" onclick="disconnectFirebase()">Desconectar</button>
+            </div>
+          </div>
+
+          <!-- Seguridad Administrador y Respaldo -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">🔐 Seguridad de Administrador y Datos</div>
+            </div>
+            <div class="field" style="margin-bottom:10px;">
+              <label>Cambiar PIN / Contraseña de Administrador (Inicial: 1234)</label>
+              <input type="password" id="newAdminPin" placeholder="Nuevo PIN o contraseña (mín. 4 caracteres)" />
+            </div>
+            <button class="btn btn-primary admin-only" style="margin-bottom:18px;" onclick="changeAdminPin()">
+              🔑 Actualizar Clave Admin
+            </button>
+
+            <div style="border-top:2px solid var(--turq-100); padding-top:14px;">
+              <div class="card-title" style="margin-bottom:10px;">📦 Restaurar Respaldo o Cargar Plantilla Inicial</div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <label class="btn btn-outline btn-sm admin-only" style="cursor:pointer;">
+                  📥 Importar JSON
+                  <input type="file" accept=".json" onchange="importJSONBackup(event)" style="display:none;" />
+                </label>
+                <button class="btn btn-red btn-sm admin-only" onclick="resetToDefaultStructure()">
+                  🔄 Restablecer Estructura Inicial
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- NAVEGACIÓN INFERIOR ANDROID / MÓVIL -->
+<nav class="mobile-nav">
+  <button class="mobile-nav-btn active" onclick="switchView('dashboard')" data-view="dashboard">
+    <span>📊</span>Tablero
+  </button>
+  <button class="mobile-nav-btn" onclick="switchView('rotation')" data-view="rotation">
+    <span>🔄</span>Rotación
+  </button>
+  <button class="mobile-nav-btn" onclick="switchView('workers')" data-view="workers">
+    <span>👷</span>Personal
+  </button>
+  <button class="mobile-nav-btn" onclick="switchView('history')" data-view="history">
+    <span>📜</span>Reportes
+  </button>
+  <button class="mobile-nav-btn" onclick="switchView('admin')" data-view="admin">
+    <span>🔐</span>Admin
+  </button>
+</nav>
+
+<!-- MODAL: ACCESO ADMINISTRADOR -->
+<div class="modal-backdrop" id="adminModal">
+  <div class="modal-card">
+    <div class="card-header">
+      <div class="card-title">🔐 Acceso de Administrador</div>
+      <button class="btn btn-outline btn-sm" onclick="closeModal('adminModal')">✕</button>
+    </div>
+    <p id="adminModalInfo" style="font-size:13px; font-weight:600; color:var(--navy-700); margin-bottom:12px;">
+      Ingresa la clave de administrador para editar trabajadores, avanzar o pausar la rotación y distribuir módulos. (Clave inicial por defecto: <strong>1234</strong>)
+    </p>
+    <div id="adminLoginForm">
+      <div class="field" style="margin-bottom:14px;">
+        <label>PIN / Contraseña</label>
+        <input type="password" id="adminPinInput" placeholder="Ingresa tu PIN..." onkeydown="if(event.key==='Enter') verifyAdminPin()" />
+      </div>
+      <div style="display:flex; gap:8px; justify-content:flex-end;">
+        <button class="btn btn-outline" onclick="closeModal('adminModal')">Cancelar</button>
+        <button class="btn btn-primary" onclick="verifyAdminPin()">🔓 Ingresar como Admin</button>
+      </div>
+    </div>
+    <div id="adminLogoutForm" style="display:none;">
+      <p style="font-size:14px; font-weight:700; color:var(--green-700); margin-bottom:14px;">
+        ✅ Sesión de Administrador activa en este dispositivo.
+      </p>
+      <div style="display:flex; gap:8px; justify-content:flex-end;">
+        <button class="btn btn-outline" onclick="closeModal('adminModal')">Seguir Editando</button>
+        <button class="btn btn-red" onclick="logoutAdmin()">🔒 Pasar a Modo Lectura</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: PAUSAR / REANUDAR POR FALTA DE TRABAJO -->
+<div class="modal-backdrop" id="pauseModal">
+  <div class="modal-card">
+    <div class="card-header">
+      <div class="card-title" id="pauseModalTitle">⏸️ Pausar Rotación</div>
+      <button class="btn btn-outline btn-sm" onclick="closeModal('pauseModal')">✕</button>
+    </div>
+    <p style="font-size:13px; font-weight:600; color:var(--navy-700); margin-bottom:12px;" id="pauseModalDesc">
+      Al pausar por falta de trabajo, el orden actual de la rotación se congela y al reanudar continuará exactamente desde la siguiente persona sin saltarse a nadie.
+    </p>
+    <div class="field" id="pauseReasonWrap" style="margin-bottom:14px;">
+      <label>Motivo de la Pausa *</label>
+      <input type="text" id="pauseReasonInput" value="Sin carga / Espera de trabajo" />
+    </div>
+    <div style="display:flex; gap:8px; justify-content:flex-end;">
+      <button class="btn btn-outline" onclick="closeModal('pauseModal')">Cancelar</button>
+      <button id="confirmPauseBtn" class="btn btn-red" onclick="confirmTogglePause()">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: AUSENCIA Y REEMPLAZO -->
+<div class="modal-backdrop" id="absenceModal">
+  <div class="modal-card">
+    <div class="card-header">
+      <div class="card-title">🚨 Registrar Ausencia y Reemplazo</div>
+      <button class="btn btn-outline btn-sm" onclick="closeModal('absenceModal')">✕</button>
+    </div>
+    <input type="hidden" id="absWorkerId" />
+    <div id="absWorkerNameDisplay" style="font-size:15px; font-weight:800; color:var(--navy-900); margin-bottom:12px;"></div>
+    <div class="field" style="margin-bottom:10px;">
+      <label>Motivo de Ausencia *</label>
+      <select id="absReason">
+        <option value="Licencia Médica">Licencia Médica</option>
+        <option value="Permiso Administrativo">Permiso Administrativo</option>
+        <option value="Vacaciones">Vacaciones</option>
+        <option value="Ausencia / Falla">Ausencia / Falla</option>
+        <option value="Capacitación / Otro">Capacitación / Otro</option>
+      </select>
+    </div>
+    <div class="field" style="margin-bottom:14px;">
+      <label>Asignar Reemplazo (Relevista o Disponible)</label>
+      <select id="absReplacementId"></select>
+    </div>
+    <div style="display:flex; gap:8px; justify-content:flex-end;">
+      <button class="btn btn-outline" onclick="closeModal('absenceModal')">Cancelar</button>
+      <button class="btn btn-red" onclick="confirmAbsence()">Confirmar Ausencia</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================================
+   PU – PICKING UNITARIO | MOTOR OPERATIVO REAL + SYNC FIREBASE + PDF & EXCEL
+   ============================================================================ */
+
+const STORAGE_STATE_KEY = 'pu_picking_unitario_state_v1';
+const STORAGE_FB_KEY    = 'pu_picking_unitario_fb_v1';
+const SHIFTS = ['Mañana', 'Tarde', 'Noche'];
+const MODULES_7_12 = [7, 8, 9, 10, 11, 12];
+
+let isAdmin = false;
+let currentShift = 'Mañana';
+let db = null;
+let unsubscribeSnapshot = null;
+let isApplyingRemoteUpdate = false;
+
+// Hash SHA-256 seguro para PIN Admin (PIN por defecto: "1234")
+async function hashPin(pin) {
+  const enc = new TextEncoder().encode('PU_SALT_' + pin);
+  const buf = await crypto.subtle.digest('SHA-256', enc);
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+function createInitialState() {
+  const defaultWorkers = [
+    { id: 'w1', name: 'Carlos Mendoza',  type: 'FIJO', shift: 'Mañana', code: 'F-01' },
+    { id: 'w2', name: 'Andrea Rojas',    type: 'FIJO', shift: 'Mañana', code: 'F-02' },
+    { id: 'w3', name: 'Luis Valdivia',   type: 'FIJO', shift: 'Mañana', code: 'F-03' },
+    { id: 'w4', name: 'Camila Fuentes',  type: 'FIJO', shift: 'Mañana', code: 'F-04' },
+    { id: 'w5', name: 'Matías Paredes',  type: 'FIJO', shift: 'Mañana', code: 'F-05' },
+    { id: 'w6', name: 'Sofía Contreras', type: 'FIJO', shift: 'Mañana', code: 'F-06' },
+    { id: 'w7', name: 'Diego Navarro',   type: 'FIJO', shift: 'Mañana', code: 'F-07' },
+
+    { id: 'w8',  name: 'Jorge Silva',    type: 'FIJO', shift: 'Tarde', code: 'F-08' },
+    { id: 'w9',  name: 'Valentina Paz',  type: 'FIJO', shift: 'Tarde', code: 'F-09' },
+    { id: 'w10', name: 'Felipe Araya',   type: 'FIJO', shift: 'Tarde', code: 'F-10' },
+    { id: 'w11', name: 'Paula Castro',   type: 'FIJO', shift: 'Tarde', code: 'F-11' },
+    { id: 'w12', name: 'Tomás Herrera',  type: 'FIJO', shift: 'Tarde', code: 'F-12' },
+    { id: 'w13', name: 'Daniela Muñoz',  type: 'FIJO', shift: 'Tarde', code: 'F-13' },
+    { id: 'w14', name: 'Sebastián Díaz', type: 'FIJO', shift: 'Tarde', code: 'F-14' },
+
+    { id: 'w15', name: 'Rodrigo Vega',   type: 'FIJO', shift: 'Noche', code: 'F-15' },
+    { id: 'w16', name: 'Fernanda Soto',  type: 'FIJO', shift: 'Noche', code: 'F-16' },
+    { id: 'w17', name: 'Ignacio Tapia',  type: 'FIJO', shift: 'Noche', code: 'F-17' },
+    { id: 'w18', name: 'Natalia León',   type: 'FIJO', shift: 'Noche', code: 'F-18' },
+    { id: 'w19', name: 'Cristian Reyes', type: 'FIJO', shift: 'Noche', code: 'F-19' },
+    { id: 'w20', name: 'Javiera Bravo',  type: 'FIJO', shift: 'Noche', code: 'F-20' },
+    { id: 'w21', name: 'Bastián Cortés', type: 'FIJO', shift: 'Noche', code: 'F-21' },
+
+    { id: 'r1', name: 'Roberto Gómez (Relevista)',  type: 'RELEVISTA', shift: 'Rotativo', code: 'R-01' },
+    { id: 'r2', name: 'Carolina Núñez (Relevista)', type: 'RELEVISTA', shift: 'Rotativo', code: 'R-02' },
+    { id: 'r3', name: 'Héctor Morales (Relevista)', type: 'RELEVISTA', shift: 'Rotativo', code: 'R-03' }
+  ];
+
+  const makeShiftData = (ids) => ({
+    status: 'active', // 'active' | 'paused'
+    pauseReason: '',
+    pausedAt: null,
+    cycleNumber: 1,
+    queue: ids,
+    absences: {}, // { workerId: { reason, replacementId, at } }
+    m7_12: {
+      slot1: [7, 8],
+      slot2: [9, 10],
+      slot3: [11],
+      slot4: [12]
+    }
+  });
+
+  return {
+    version: 1,
+    updatedAt: new Date().toISOString(),
+    adminPinHash: '8bb0cf6eb9b17d0f7d22b456f121257dc1254e1f01665370476383ea776df414', // placeholder updated async below
+    workers: defaultWorkers,
+    shifts: {
+      'Mañana': makeShiftData(['w1','w2','w3','w4','w5','w6','w7']),
+      'Tarde':  makeShiftData(['w8','w9','w10','w11','w12','w13','w14']),
+      'Noche':  makeShiftData(['w15','w16','w17','w18','w19','w20','w21'])
+    },
+    history: [
+      {
+        id: 'h_init',
+        at: new Date().toLocaleString('es-CL'),
+        shift: 'Mañana',
+        event: 'Inicio de Sistema',
+        detail: 'Estructura inicial PU – PICKING UNITARIO cargada (M1-6 Unidad, M7-12 x4, Auditorio, Auditoría Ind.).'
+      }
+    ]
+  };
+}
+
+let appState = loadLocalState();
+
+function loadLocalState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_STATE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch (e) { console.error(e); }
+  const st = createInitialState();
+  return st;
+}
+
+// Asegurar hash exacto de "1234" si viene recién creado
+(async () => {
+  const defaultHash = await hashPin('1234');
+  if (!localStorage.getItem(STORAGE_STATE_KEY)) {
+    appState.adminPinHash = defaultHash;
+    localStorage.setItem(STORAGE_STATE_KEY, JSON.stringify(appState));
+  }
+})();
+
+function saveAndSync(logEvent, logDetail) {
+  if (logEvent) {
+    appState.history.unshift({
+      id: 'h_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+      at: new Date().toLocaleString('es-CL'),
+      shift: currentShift,
+      event: logEvent,
+      detail: logDetail || ''
+    });
+    if (appState.history.length > 350) appState.history = appState.history.slice(0, 350);
+  }
+
+  appState.updatedAt = new Date().toISOString();
+  localStorage.setItem(STORAGE_STATE_KEY, JSON.stringify(appState));
+
+  if (db && !isApplyingRemoteUpdate) {
+    const fbCfg = getSavedFirebaseCfg();
+    const roomId = (fbCfg && fbCfg.roomId) ? fbCfg.roomId : 'bodega_principal';
+    db.collection('pu_picking_unitario').doc(roomId).set(appState)
+      .catch(err => {
+        console.error(err);
+        showToast('Error al sincronizar en nube: ' + err.message, 'err');
+      });
+  }
+  renderAll();
+}
+
+/* ============================================================================
+   SINCRONIZACIÓN FIREBASE FIRESTORE (GRATIS EN TIEMPO REAL)
+   ============================================================================ */
+function getSavedFirebaseCfg() {
+  try {
+    const raw = localStorage.getItem(STORAGE_FB_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch { return null; }
+}
+
+function checkUrlShareParam() {
+  const params = new URLSearchParams(window.location.search);
+  const cfgEncoded = params.get('fb');
+  if (cfgEncoded) {
+    try {
+      const decoded = JSON.parse(decodeURIComponent(atob(cfgEncoded)));
+      if (decoded && decoded.apiKey && decoded.projectId) {
+        localStorage.setItem(STORAGE_FB_KEY, JSON.stringify(decoded));
+        window.history.replaceState({}, document.title, window.location.pathname);
+        showToast('Enlace de sincronización cargado automáticamente', 'ok');
+      }
+    } catch (e) {
+      console.error('Error leyendo enlace compartido', e);
+    }
+  }
+}
+
+function initFirebaseFromStorage() {
+  const cfg = getSavedFirebaseCfg();
+  if (!cfg || !cfg.apiKey || !cfg.projectId) {
+    updateSyncBadges(false);
+    return;
+  }
+  try {
+    document.getElementById('fbConfigInput').value = JSON.stringify({
+      apiKey: cfg.apiKey,
+      authDomain: cfg.authDomain || '',
+      projectId: cfg.projectId,
+      storageBucket: cfg.storageBucket || '',
+      messagingSenderId: cfg.messagingSenderId || '',
+      appId: cfg.appId || ''
+    }, null, 2);
+    document.getElementById('fbRoomId').value = cfg.roomId || 'bodega_principal';
+
+    if (!firebase.apps.length) {
+      firebase.initializeApp(cfg);
+    }
+    db = firebase.firestore();
+    const roomId = cfg.roomId || 'bodega_principal';
+
+    if (unsubscribeSnapshot) unsubscribeSnapshot();
+    const docRef = db.collection('pu_picking_unitario').doc(roomId);
+
+    unsubscribeSnapshot = docRef.onSnapshot((snap) => {
+      updateSyncBadges(true, roomId);
+      if (snap.exists) {
+        const remote = snap.data();
+        if (remote && remote.shifts && remote.workers) {
+          isApplyingRemoteUpdate = true;
+          appState = remote;
+          localStorage.setItem(STORAGE_STATE_KEY, JSON.stringify(appState));
+          renderAll();
+          isApplyingRemoteUpdate = false;
+        }
+      } else {
+        // Primera vez en la sala: subir estado actual
+        docRef.set(appState);
+      }
+    }, (err) => {
+      console.error(err);
+      updateSyncBadges(false);
+      showToast('Error de conexión Firestore: verifica reglas o claves', 'err');
+    });
+  } catch (err) {
+    console.error(err);
+    updateSyncBadges(false);
+    showToast('Configuración Firebase inválida', 'err');
+  }
+}
+
+function parseFirebaseConfigInput(rawText) {
+  let txt = rawText.trim();
+  // Permite pegar JS object literal de Firebase Console o JSON puro
+  if (txt.includes('{')) {
+    txt = txt.slice(txt.indexOf('{'), txt.lastIndexOf('}') + 1);
+  }
+  // Convertir claves sin comillas a JSON válido si pegaron el snippet JS
+  const normalized = txt
+    .replace(/\/\/.*$/gm, '')
+    .replace(/(['"])?([a-zA-Z0-9_]+)(['"])?\s*:/g, '"$2":')
+    .replace(/'/g, '"')
+    .replace(/,\s*}/g, '}');
+  return JSON.parse(normalized);
+}
+
+function saveFirebaseConfig() {
+  if (!requireAdmin()) return;
+  const raw = document.getElementById('fbConfigInput').value;
+  const roomId = (document.getElementById('fbRoomId').value || 'bodega_principal').trim();
+  try {
+    const parsed = parseFirebaseConfigInput(raw);
+    if (!parsed.apiKey || !parsed.projectId) {
+      showToast('Falta apiKey o projectId en la configuración', 'err');
+      return;
+    }
+    parsed.roomId = roomId;
+    localStorage.setItem(STORAGE_FB_KEY, JSON.stringify(parsed));
+    showToast('Conectando a Firebase Firestore...', 'info');
+    setTimeout(() => location.reload(), 450);
+  } catch (e) {
+    showToast('No se pudo leer el formato de firebaseConfig. Copia solo el bloque { ... }', 'err');
+  }
+}
+
+function disconnectFirebase() {
+  if (!requireAdmin()) return;
+  localStorage.removeItem(STORAGE_FB_KEY);
+  if (unsubscribeSnapshot) unsubscribeSnapshot();
+  db = null;
+  updateSyncBadges(false);
+  showToast('Desconectado de la nube. Usando modo local.', 'info');
+}
+
+function copyPhoneShareLink() {
+  const cfg = getSavedFirebaseCfg();
+  if (!cfg || !cfg.apiKey) {
+    showToast('Primero guarda y conecta la configuración de Firebase', 'err');
+    return;
+  }
+  const encoded = btoa(encodeURIComponent(JSON.stringify(cfg)));
+  const url = `${window.location.origin}${window.location.pathname}?fb=${encoded}`;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url).then(() => {
+      showToast('Enlace copiado. Envíalo por WhatsApp a los teléfonos Android.', 'ok');
+    });
+  } else {
+    prompt('Copia este enlace y envíalo a los teléfonos:', url);
+  }
+}
+
+function updateSyncBadges(connected, roomId = '') {
+  const top = document.getElementById('topSyncBadge');
+  const side = document.getElementById('sidebarSyncBadge');
+  const adm = document.getElementById('dbStatusText');
+  if (connected) {
+    top.className = 'badge badge-green';
+    top.innerHTML = `<span class="dot dot-green"></span> En Vivo (${roomId})`;
+    side.className = 'badge badge-green';
+    side.innerHTML = `<span class="dot dot-green"></span> Sincronizado (${roomId})`;
+    if (adm) { adm.className = 'badge badge-green'; adm.textContent = `Conectado (${roomId})`; }
+  } else {
+    top.className = 'badge badge-turq';
+    top.innerHTML = `<span class="dot dot-turq"></span> Modo Local`;
+    side.className = 'badge badge-turq';
+    side.innerHTML = `<span class="dot dot-turq"></span> Modo Local`;
+    if (adm) { adm.className = 'badge badge-turq'; adm.textContent = 'Modo Local'; }
+  }
+}
+
+/* ============================================================================
+   LÓGICA DE NEGOCIO: ROTACIÓN, PAUSA, M1-6 UNIDAD, M7-12 x4, AUDITORIO
+   ============================================================================ */
+function getWorkerById(id) {
+  return appState.workers.find(w => w.id === id) || null;
+}
+
+// Resuelve quién cubre realmente una posición de la cola (Titular o su Reemplazo si está ausente)
+function resolveSlotOccupant(shiftData, titularId) {
+  const titular = getWorkerById(titularId);
+  if (!titular) return null;
+  const absence = shiftData.absences[titularId];
+  if (!absence) {
+    return {
+      titular,
+      actual: titular,
+      isAbsent: false,
+      reason: '',
+      replacedBy: null
+    };
+  }
+  const rep = absence.replacementId ? getWorkerById(absence.replacementId) : null;
+  return {
+    titular,
+    actual: rep,
+    isAbsent: true,
+    reason: absence.reason,
+    replacedBy: rep
+  };
+}
+
+function getSlotLabel(index) {
+  if (index === 0) return 'Módulos 1 al 6 (Unidad Única)';
+  if (index === 1) return 'Módulos 7–12 (Trabajador 1)';
+  if (index === 2) return 'Módulos 7–12 (Trabajador 2)';
+  if (index === 3) return 'Módulos 7–12 (Trabajador 3)';
+  if (index === 4) return 'Módulos 7–12 (Trabajador 4)';
+  if (index === 5) return 'Auditorio';
+  if (index === 6) return 'Auditoría Independiente';
+  return `Apoyo / Reserva #${index - 6}`;
+}
+
+function advanceRotation() {
+  if (!requireAdmin()) return;
+  const sd = appState.shifts[currentShift];
+  if (sd.status === 'paused') {
+    showToast('Rotación PAUSADA por falta de trabajo. Reanuda primero para no saltarse personas.', 'err');
+    return;
+  }
+  if (sd.queue.length < 2) {
+    showToast('Se necesitan al menos 2 trabajadores en la cola para rotar.', 'err');
+    return;
+  }
+  // Rotación circular estricta: el primero pasa al final y todos suben 1 puesto sin saltarse nadie
+  const movedId = sd.queue.shift();
+  sd.queue.push(movedId);
+  sd.cycleNumber += 1;
+
+  const movedWorker = getWorkerById(movedId);
+  saveAndSync('Rotación Avanzada', `Ciclo #${sd.cycleNumber} en turno ${currentShift}. ${movedWorker ? movedWorker.name : ''} rotó al final de la cola.`);
+  showToast(`Rotación avanzada al Ciclo #${sd.cycleNumber}`, 'ok');
+}
+
+function revertRotation() {
+  if (!requireAdmin()) return;
+  const sd = appState.shifts[currentShift];
+  if (sd.status === 'paused') {
+    showToast('Rotación PAUSADA. Reanuda la operación para modificar el ciclo.', 'err');
+    return;
+  }
+  if (sd.queue.length < 2) return;
+  const lastId = sd.queue.pop();
+  sd.queue.unshift(lastId);
+  if (sd.cycleNumber > 1) sd.cycleNumber -= 1;
+
+  saveAndSync('Rotación Retrocedida', `Se revirtió 1 posición en turno ${currentShift} (Ciclo #${sd.cycleNumber}).`);
+  showToast('Rotación retrocedida 1 posición', 'info');
+}
+
+function moveQueueItem(index, delta) {
+  if (!requireAdmin()) return;
+  const sd = appState.shifts[currentShift];
+  const target = index + delta;
+  if (target < 0 || target >= sd.queue.length) return;
+  const temp = sd.queue[index];
+  sd.queue[index] = sd.queue[target];
+  sd.queue[target] = temp;
+  saveAndSync('Orden de Cola Ajustado', `Ajuste manual de orden en turno ${currentShift}.`);
+}
+
+function togglePauseModal() {
+  if (!requireAdmin()) return;
+  const sd = appState.shifts[currentShift];
+  const isPaused = sd.status === 'paused';
+  document.getElementById('pauseModalTitle').textContent = isPaused ? '▶️ Reanudar Trabajo y Rotación' : '⏸️ Pausar Rotación por Falta de Trabajo';
+  document.getElementById('pauseModalDesc').textContent = isPaused
+    ? 'Al reanudar, la rotación continuará exactamente desde la posición congelada sin saltarse a ninguna persona.'
+    : 'Al pausar por falta de trabajo, la rotación queda congelada y nadie se saltará su turno cuando vuelva la carga.';
+  document.getElementById('pauseReasonWrap').style.display = isPaused ? 'none' : 'flex';
+  const btn = document.getElementById('confirmPauseBtn');
+  btn.className = isPaused ? 'btn btn-green' : 'btn btn-red';
+  btn.textContent = isPaused ? '▶️ Reanudar Operación' : '⏸️ Pausar Ahora';
+  openModal('pauseModal');
+}
+
+function confirmTogglePause() {
+  const sd = appState.shifts[currentShift];
+  if (sd.status === 'active') {
+    const reason = (document.getElementById('pauseReasonInput').value || 'Falta de trabajo').trim();
+    sd.status = 'paused';
+    sd.pauseReason = reason;
+    sd.pausedAt = new Date().toLocaleString('es-CL');
+    closeModal('pauseModal');
+    saveAndSync('Rotación Pausada', `Pausado en Ciclo #${sd.cycleNumber}. Motivo: ${reason}`);
+    showToast('Rotación pausada sin pérdida de turno', 'info');
+  } else {
+    sd.status = 'active';
+    const prevReason = sd.pauseReason;
+    sd.pauseReason = '';
+    sd.pausedAt = null;
+    closeModal('pauseModal');
+    saveAndSync('Rotación Reanudada', `Reanudado exactamente en Ciclo #${sd.cycleNumber} (pausa previa: ${prevReason}).`);
+    showToast('Operación reanudada. Lista para continuar sin saltarse personas.', 'ok');
+  }
+}
+
+/* MÓDULOS 7 AL 12: DISTRIBUCIÓN MANUAL ENTRE 4 TRABAJADORES */
+function toggleModule712(slotKey, modNumber) {
+  if (!requireAdmin()) return;
+  const sd = appState.shifts[currentShift];
+  const dist = sd.m7_12;
+  const alreadyHere = dist[slotKey].includes(modNumber);
+
+  // Remover de todos los otros trabajadores del bloque 7-12 para asignación limpia 1 a 1
+  ['slot1', 'slot2', 'slot3', 'slot4'].forEach(k => {
+    dist[k] = dist[k].filter(m => m !== modNumber);
+  });
+
+  if (!alreadyHere) {
+    dist[slotKey].push(modNumber);
+    dist[slotKey].sort((a, b) => a - b);
+  }
+  saveAndSync('Distribución Módulos 7–12', `Módulo ${modNumber} ${alreadyHere ? 'liberado' : 'asignado a ' + slotKey} en turno ${currentShift}.`);
+}
+
+function presetM712Balanced() {
+  if (!requireAdmin()) return;
+  appState.shifts[currentShift].m7_12 = {
+    slot1: [7, 8],
+    slot2: [9, 10],
+    slot3: [11],
+    slot4: [12]
+  };
+  saveAndSync('Distribución Módulos 7–12', `Distribución equilibrada aplicada (2-2-1-1) en turno ${currentShift}.`);
+  showToast('Módulos 7–12 distribuidos entre los 4 trabajadores', 'ok');
+}
+
+function clearM712() {
+  if (!requireAdmin()) return;
+  appState.shifts[currentShift].m7_12 = { slot1: [], slot2: [], slot3: [], slot4: [] };
+  saveAndSync('Distribución Módulos 7–12', `Módulos 7–12 limpiados en turno ${currentShift}.`);
+}
+
+/* ============================================================================
+   GESTIÓN DE TRABAJADORES, AUSENCIAS Y REEMPLAZOS
+   ============================================================================ */
+function saveWorker(e) {
+  e.preventDefault();
+  if (!requireAdmin()) return;
+  const editId = document.getElementById('wEditId').value;
+  const name = document.getElementById('wName').value.trim();
+  const type = document.getElementById('wType').value;
+  const shift = document.getElementById('wShift').value;
+  const code = document.getElementById('wCode').value.trim();
+
+  if (!name) return;
+
+  if (editId) {
+    const w = getWorkerById(editId);
+    if (w) {
+      const oldShift = w.shift;
+      w.name = name; w.type = type; w.shift = shift; w.code = code;
+      if (oldShift !== shift && SHIFTS.includes(oldShift)) {
+        appState.shifts[oldShift].queue = appState.shifts[oldShift].queue.filter(id => id !== w.id);
+      }
+      if (SHIFTS.includes(shift) && !appState.shifts[shift].queue.includes(w.id)) {
+        appState.shifts[shift].queue.push(w.id);
+      }
+      saveAndSync('Trabajador Actualizado', `${w.name} (${w.type}, Turno ${w.shift}).`);
+      showToast('Trabajador actualizado', 'ok');
+    }
+  } else {
+    const newId = 'w_' + Date.now();
+    const newWorker = { id: newId, name, type, shift, code };
+    appState.workers.push(newWorker);
+    if (SHIFTS.includes(shift)) {
+      appState.shifts[shift].queue.push(newId);
+    }
+    saveAndSync('Trabajador Registrado', `${name} agregado como ${type} en ${shift}.`);
+    showToast('Trabajador agregado', 'ok');
+  }
+  resetWorkerForm();
+}
+
+function editWorker(id) {
+  if (!requireAdmin()) return;
+  const w = getWorkerById(id);
+  if (!w) return;
+  document.getElementById('wEditId').value = w.id;
+  document.getElementById('wName').value = w.name;
+  document.getElementById('wType').value = w.type;
+  document.getElementById('wShift').value = w.shift;
+  document.getElementById('wCode').value = w.code || '';
+  document.getElementById('btnCancelEditWorker').style.display = 'inline-flex';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function resetWorkerForm() {
+  document.getElementById('wEditId').value = '';
+  document.getElementById('wName').value = '';
+  document.getElementById('wType').value = 'FIJO';
+  document.getElementById('wShift').value = currentShift;
+  document.getElementById('wCode').value = '';
+  document.getElementById('btnCancelEditWorker').style.display = 'none';
+}
+
+function deleteWorker(id) {
+  if (!requireAdmin()) return;
+  const w = getWorkerById(id);
+  if (!w || !confirm(`¿Eliminar a ${w.name} del sistema?`)) return;
+  appState.workers = appState.workers.filter(x => x.id !== id);
+  SHIFTS.forEach(s => {
+    appState.shifts[s].queue = appState.shifts[s].queue.filter(qId => qId !== id);
+    delete appState.shifts[s].absences[id];
+    Object.keys(appState.shifts[s].absences).forEach(absId => {
+      if (appState.shifts[s].absences[absId].replacementId === id) {
+        appState.shifts[s].absences[absId].replacementId = '';
+      }
+    });
+  });
+  saveAndSync('Trabajador Eliminado', `${w.name} fue eliminado de la nómina.`);
+  showToast('Trabajador eliminado', 'info');
+}
+
+function syncQueueWithShiftWorkers() {
+  if (!requireAdmin()) return;
+  const sd = appState.shifts[currentShift];
+  const eligible = appState.workers.filter(w => w.shift === currentShift && w.type === 'FIJO').map(w => w.id);
+  // Mantiene el orden actual y añade faltantes
+  const cleaned = sd.queue.filter(id => getWorkerById(id));
+  eligible.forEach(id => {
+    if (!cleaned.includes(id)) cleaned.push(id);
+  });
+  sd.queue = cleaned;
+  saveAndSync('Cola Sincronizada', `Cola del turno ${currentShift} sincronizada con nómina de fijos.`);
+  showToast('Cola sincronizada con los trabajadores del turno', 'ok');
+}
+
+function addWorkerToQueue(workerId) {
+  if (!requireAdmin()) return;
+  const sd = appState.shifts[currentShift];
+  if (!sd.queue.includes(workerId)) {
+    sd.queue.push(workerId);
+    const w = getWorkerById(workerId);
+    saveAndSync('Ingreso a Cola', `${w ? w.name : ''} integrado a la rotación de ${currentShift}.`);
+  }
+}
+
+function removeWorkerFromQueue(workerId) {
+  if (!requireAdmin()) return;
+  const sd = appState.shifts[currentShift];
+  sd.queue = sd.queue.filter(id => id !== workerId);
+  const w = getWorkerById(workerId);
+  saveAndSync('Salida de Cola', `${w ? w.name : ''} retirado de la cola del turno ${currentShift}.`);
+}
+
+function openAbsenceModal(workerId) {
+  if (!requireAdmin()) return;
+  const w = getWorkerById(workerId);
+  if (!w) return;
+  document.getElementById('absWorkerId').value = workerId;
+  document.getElementById('absWorkerNameDisplay').textContent = `Trabajador: ${w.name} (${w.type})`;
+
+  const sd = appState.shifts[currentShift];
+  const usedReplacements = new Set(Object.values(sd.absences).map(a => a.replacementId).filter(Boolean));
+  const select = document.getElementById('absReplacementId');
+  select.innerHTML = '<option value="">-- Sin reemplazo asignado aún --</option>';
+
+  // Priorizar RELEVISTAS disponibles
+  const candidates = appState.workers.filter(c => c.id !== workerId && !sd.absences[c.id]);
+  candidates.sort((a, b) => (a.type === 'RELEVISTA' ? -1 : 1));
+
+  candidates.forEach(c => {
+    const busy = usedReplacements.has(c.id) ? ' (Ya cubre otro puesto)' : '';
+    const opt = document.createElement('option');
+    opt.value = c.id;
+    opt.textContent = `${c.name} [${c.type}]${busy}`;
+    select.appendChild(opt);
+  });
+
+  if (sd.absences[workerId] && sd.absences[workerId].replacementId) {
+    select.value = sd.absences[workerId].replacementId;
+  }
+  openModal('absenceModal');
+}
+
+function confirmAbsence() {
+  const workerId = document.getElementById('absWorkerId').value;
+  const reason = document.getElementById('absReason').value;
+  const replacementId = document.getElementById('absReplacementId').value;
+  const sd = appState.shifts[currentShift];
+
+  sd.absences[workerId] = {
+    reason,
+    replacementId,
+    at: new Date().toLocaleString('es-CL')
+  };
+  const w = getWorkerById(workerId);
+  const rep = replacementId ? getWorkerById(replacementId) : null;
+  closeModal('absenceModal');
+  saveAndSync(
+    'Ausencia y Reemplazo',
+    `${w ? w.name : ''} ausente (${reason}). ${rep ? 'Reemplaza: ' + rep.name : 'Sin reemplazo asignado.'}`
+  );
+  showToast('Ausencia registrada', 'info');
+}
+
+function markPresent(workerId) {
+  if (!requireAdmin()) return;
+  const sd = appState.shifts[currentShift];
+  const w = getWorkerById(workerId);
+  delete sd.absences[workerId];
+  saveAndSync('Reintegro de Trabajador', `${w ? w.name : ''} marcado PRESENTE en turno ${currentShift}.`);
+  showToast('Trabajador marcado presente', 'ok');
+}
+
+/* ============================================================================
+   RENDERIZADO DE INTERFAZ
+   ============================================================================ */
+function renderAll() {
+  renderTopAndBanner();
+  renderDashboard();
+  renderRotationView();
+  renderWorkers();
+  renderHistoryView();
+  applyAdminPermissionsUI();
+}
+
+function renderTopAndBanner() {
+  const sd = appState.shifts[currentShift];
+  const isPaused = sd.status === 'paused';
+
+  const topBadge = document.getElementById('topOpStatusBadge');
+  topBadge.className = isPaused ? 'badge badge-red' : 'badge badge-green';
+  topBadge.innerHTML = isPaused
+    ? '<span class="dot dot-red"></span> PAUSADO (SIN TRABAJO)'
+    : '<span class="dot dot-green"></span> EN TRABAJO';
+
+  const banner = document.getElementById('opBanner');
+  banner.className = 'op-banner ' + (isPaused ? 'paused-work' : 'active-work');
+  document.getElementById('opBannerTitle').textContent = isPaused
+    ? `⏸️ OPERACIÓN PAUSADA — SIN TRABAJO (${sd.pauseReason})`
+    : '✅ OPERACIÓN ACTIVA — ROTACIÓN HABILITADA';
+  document.getElementById('opBannerDesc').textContent = isPaused
+    ? `Pausada desde ${sd.pausedAt || 'ahora'}. La rotación no avanza ni se salta personas hasta reanudar.`
+    : `Turno ${currentShift} operando normalmente en Ciclo #${sd.cycleNumber}.`;
+
+  const btnPauseTop = document.getElementById('btnTogglePauseTop');
+  const btnPauseRot = document.getElementById('btnPauseRotView');
+  const btnAdvTop = document.getElementById('btnAdvanceTop');
+
+  btnAdvTop.disabled = isPaused || !isAdmin;
+  if (isPaused) {
+    btnPauseTop.className = 'btn btn-green admin-only';
+    btnPauseTop.textContent = '▶️ Reanudar Trabajo';
+    btnPauseRot.className = 'btn btn-green admin-only';
+    btnPauseRot.textContent = '▶️ Reanudar Rotación';
+  } else {
+    btnPauseTop.className = 'btn btn-red admin-only';
+    btnPauseTop.textContent = '⏸️ Pausar por Falta de Trabajo';
+    btnPauseRot.className = 'btn btn-red admin-only';
+    btnPauseRot.textContent = '⏸️ Pausar Rotación';
+  }
+}
+
+function renderStationOccupantHTML(occ) {
+  if (!occ) {
+    return `<div class="worker-assigned-box"><span class="badge badge-red">Sin Trabajador Asignado</span></div>`;
+  }
+  if (occ.isAbsent) {
+    return `
+      <div class="worker-assigned-box" style="border-color:var(--red-500); background:var(--red-50); color:var(--navy-900);">
+        <div style="font-size:12px; font-weight:700; color:var(--red-700); text-decoration:line-through;">
+          ${occ.titular.name} (Ausente: ${occ.reason})
+        </div>
+        ${occ.replacedBy
+          ? `<div class="worker-name-lg" style="color:var(--green-700); margin-top:4px;">↪ ${occ.replacedBy.name}</div>
+             <span class="badge badge-green" style="margin-top:4px;">REEMPLAZO ACTIVO</span>`
+          : `<div class="worker-name-lg" style="color:var(--red-700); margin-top:4px;">⚠ Sin Reemplazo</div>`
+        }
+      </div>
+    `;
+  }
+  return `
+    <div class="worker-assigned-box">
+      <div class="worker-name-lg">${occ.actual.name}</div>
+      <div style="display:flex; gap:6px; margin-top:5px; flex-wrap:wrap;">
+        <span class="badge ${occ.actual.type === 'FIJO' ? 'badge-turq' : 'badge-navy'}">${occ.actual.type}</span>
+        ${occ.actual.code ? `<span class="badge badge-turq">${occ.actual.code}</span>` : ''}
+      </div>
+    </div>
+  `;
+}
+
+function renderDashboard() {
+  const sd = appState.shifts[currentShift];
+  const shiftWorkers = appState.workers.filter(w => w.shift === currentShift || w.type === 'RELEVISTA');
+  const fijosCount = appState.workers.filter(w => w.shift === currentShift && w.type === 'FIJO').length;
+  const relCount = appState.workers.filter(w => w.type === 'RELEVISTA').length;
+
+  const absKeys = Object.keys(sd.absences);
+  const replacedCount = absKeys.filter(id => sd.absences[id].replacementId).length;
+
+  const assignedMods = new Set([
+    ...sd.m7_12.slot1, ...sd.m7_12.slot2, ...sd.m7_12.slot3, ...sd.m7_12.slot4
+  ]);
+
+  document.getElementById('kpiCycle').textContent = `#${sd.cycleNumber}`;
+  document.getElementById('kpiShiftName').textContent = `Turno ${currentShift}`;
+  document.getElementById('kpiActiveCount').textContent = sd.queue.length;
+  document.getElementById('kpiFixedReliefCount').textContent = `${fijosCount} Fijos / ${relCount} Relevistas`;
+  document.getElementById('kpiAbsentCount').textContent = absKeys.length;
+  document.getElementById('kpiReplacedCount').textContent = `${replacedCount} con reemplazo`;
+  document.getElementById('kpiM712Coverage').textContent = `${assignedMods.size}/6`;
+
+  // Estaciones Principales: M1-6 (Unidad), Auditorio, Auditoría Independiente
+  const coreGrid = document.getElementById('coreStationsGrid');
+  const occM16 = sd.queue[0] ? resolveSlotOccupant(sd, sd.queue[0]) : null;
+  const occAuditorio = sd.queue[5] ? resolveSlotOccupant(sd, sd.queue[5]) : null;
+  const occAuditoriaInd = sd.queue[6] ? resolveSlotOccupant(sd, sd.queue[6]) : null;
+
+  coreGrid.innerHTML = `
+    <div class="station-card unit-1-6">
+      <span class="station-tag">Unidad Operativa Única</span>
+      <div style="font-size:20px; font-weight:900;">📦 Módulos 1 al 6</div>
+      <div style="font-size:12px; color:var(--turq-200); font-weight:600;">
+        Funcionan agrupados como una sola unidad indivisible en la rotación.
+      </div>
+      ${renderStationOccupantHTML(occM16)}
+    </div>
+
+    <div class="station-card">
+      <span class="station-tag">Área Central</span>
+      <div style="font-size:20px; font-weight:900; color:var(--navy-900);">🏢 Auditorio</div>
+      <div style="font-size:12px; color:var(--turq-700); font-weight:600;">
+        Estación fija dentro de la rotación automática del turno.
+      </div>
+      ${renderStationOccupantHTML(occAuditorio)}
+    </div>
+
+    <div class="station-card">
+      <span class="station-tag">Control de Calidad</span>
+      <div style="font-size:20px; font-weight:900; color:var(--navy-900);">🔍 Auditoría Independiente</div>
+      <div style="font-size:12px; color:var(--turq-700); font-weight:600;">
+        Verificación independiente de picking por turno rotativo.
+      </div>
+      ${renderStationOccupantHTML(occAuditoriaInd)}
+    </div>
+  `;
+
+  // Barra de Cobertura M7-12
+  const covBar = document.getElementById('m712CoverageBar');
+  covBar.innerHTML = '<strong style="font-size:12px;">Estado Módulos 7–12:</strong>' +
+    MODULES_7_12.map(m => {
+      const ok = assignedMods.has(m);
+      return `<span class="badge ${ok ? 'badge-green' : 'badge-red'}">M${m} ${ok ? '✓' : 'Sin Asignar'}</span>`;
+    }).join('');
+
+  // 4 Trabajadores de Módulos 7-12
+  const m712Grid = document.getElementById('m712WorkersGrid');
+  const slots = [
+    { key: 'slot1', qIdx: 1, title: 'Trabajador #1 (M7–12)' },
+    { key: 'slot2', qIdx: 2, title: 'Trabajador #2 (M7–12)' },
+    { key: 'slot3', qIdx: 3, title: 'Trabajador #3 (M7–12)' },
+    { key: 'slot4', qIdx: 4, title: 'Trabajador #4 (M7–12)' }
+  ];
+
+  m712Grid.innerHTML = slots.map(sl => {
+    const occ = sd.queue[sl.qIdx] ? resolveSlotOccupant(sd, sd.queue[sl.qIdx]) : null;
+    const activeMods = sd.m7_12[sl.key] || [];
+    return `
+      <div class="m712-worker-box">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span class="badge badge-navy">${sl.title}</span>
+          <span class="badge badge-turq">${activeMods.length} mód.</span>
+        </div>
+        ${renderStationOccupantHTML(occ)}
+        <div style="font-size:11px; font-weight:800; color:var(--turq-700);">Toca para asignar módulos:</div>
+        <div class="module-chips">
+          ${MODULES_7_12.map(m => {
+            const sel = activeMods.includes(m);
+            return `<button class="mod-chip ${sel ? 'selected' : ''}" ${!isAdmin ? 'disabled' : ''} onclick="toggleModule712('${sl.key}', ${m})">M${m}</button>`;
+          }).join('')}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderRotationView() {
+  const sd = appState.shifts[currentShift];
+  document.getElementById('rotCycleBadge').textContent = `Ciclo #${sd.cycleNumber}`;
+  document.getElementById('rotShiftLabel').textContent = currentShift;
+
+  const list = document.getElementById('rotationQueueList');
+  if (!sd.queue.length) {
+    list.innerHTML = '<div class="badge badge-red">No hay trabajadores en la cola de rotación para este turno.</div>';
+    return;
+  }
+
+  list.innerHTML = sd.queue.map((wId, idx) => {
+    const occ = resolveSlotOccupant(sd, wId);
+    if (!occ) return '';
+    const slotName = getSlotLabel(idx);
+    return `
+      <div class="queue-item ${occ.isAbsent ? 'absent-row' : ''}">
+        <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+          <span class="queue-pos">${idx + 1}</span>
+          <div>
+            <div style="font-weight:800; font-size:15px;">
+              ${occ.titular.name}
+              <span class="badge ${occ.titular.type === 'FIJO' ? 'badge-turq' : 'badge-navy'}" style="margin-left:6px;">${occ.titular.type}</span>
+              ${occ.isAbsent ? `<span class="badge badge-red" style="margin-left:4px;">AUSENTE (${occ.reason})</span>` : ''}
+            </div>
+            <div style="font-size:12px; font-weight:700; color:var(--turq-700); margin-top:2px;">
+              Puesto asignado: <strong>${slotName}</strong>
+              ${occ.isAbsent && occ.replacedBy ? ` • <span style="color:var(--green-700);">Cubre: ${occ.replacedBy.name}</span>` : ''}
+            </div>
+          </div>
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;" class="admin-only">
+          <button class="btn btn-outline btn-sm" onclick="moveQueueItem(${idx}, -1)" ${idx === 0 ? 'disabled' : ''}>⬆️</button>
+          <button class="btn btn-outline btn-sm" onclick="moveQueueItem(${idx}, 1)" ${idx === sd.queue.length - 1 ? 'disabled' : ''}>⬇️</button>
+          ${occ.isAbsent
+            ? `<button class="btn btn-green btn-sm" onclick="markPresent('${wId}')">✅ Presente</button>`
+            : `<button class="btn btn-red btn-sm" onclick="openAbsenceModal('${wId}')">🚨 Ausencia</button>`
+          }
+          <button class="btn btn-outline btn-sm" onclick="removeWorkerFromQueue('${wId}')">Quitar</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderWorkers() {
+  const filterType = document.getElementById('filterWorkerType').value;
+  const sd = appState.shifts[currentShift];
+  document.getElementById('absShiftLabel').textContent = currentShift;
+
+  const filtered = appState.workers.filter(w => filterType === 'ALL' || w.type === filterType);
+  const tbody = document.getElementById('workersTableBody');
+
+  tbody.innerHTML = filtered.map(w => {
+    const abs = sd.absences[w.id];
+    const rep = abs && abs.replacementId ? getWorkerById(abs.replacementId) : null;
+    const inQueue = sd.queue.includes(w.id);
+
+    return `
+      <tr>
+        <td>
+          <strong>${w.name}</strong>
+          ${w.code ? `<div style="font-size:11px; color:var(--turq-700);">${w.code}</div>` : ''}
+        </td>
+        <td><span class="badge ${w.type === 'FIJO' ? 'badge-turq' : 'badge-navy'}">${w.type}</span></td>
+        <td>${w.shift}</td>
+        <td>
+          ${abs
+            ? `<span class="badge badge-red">Ausente: ${abs.reason}</span>`
+            : `<span class="badge badge-green">Activo / Presente</span>`}
+        </td>
+        <td>${rep ? `<span class="badge badge-green">${rep.name}</span>` : (abs ? '<span class="badge badge-red">Sin asignar</span>' : '—')}</td>
+        <td class="admin-only">
+          <div style="display:flex; gap:5px; flex-wrap:wrap;">
+            <button class="btn btn-outline btn-sm" onclick="editWorker('${w.id}')">✏️</button>
+            ${abs
+              ? `<button class="btn btn-green btn-sm" onclick="markPresent('${w.id}')">Presente</button>`
+              : `<button class="btn btn-red btn-sm" onclick="openAbsenceModal('${w.id}')">Ausencia</button>`
+            }
+            ${!inQueue
+              ? `<button class="btn btn-turq btn-sm" onclick="addWorkerToQueue('${w.id}')">+ Cola ${currentShift}</button>`
+              : ''
+            }
+            <button class="btn btn-red btn-sm" onclick="deleteWorker('${w.id}')">🗑️</button>
+          </div>
+        </td>
+      </tr>
+    `;
+  }).join('');
+
+  // Resumen de Ausencias
+  const absDiv = document.getElementById('absencesSummaryList');
+  const absEntries = Object.entries(sd.absences);
+  if (!absEntries.length) {
+    absDiv.innerHTML = '<div class="badge badge-green">No hay ausencias registradas en el turno actual.</div>';
+  } else {
+    absDiv.innerHTML = absEntries.map(([wId, info]) => {
+      const w = getWorkerById(wId);
+      const rep = info.replacementId ? getWorkerById(info.replacementId) : null;
+      return `
+        <div class="queue-item absent-row">
+          <div>
+            <strong>${w ? w.name : wId}</strong> — <span style="color:var(--red-700);">${info.reason}</span>
+            <div style="font-size:12px; margin-top:2px;">
+              Reemplazo: ${rep ? `<strong style="color:var(--green-700);">${rep.name}</strong>` : '<strong style="color:var(--red-700);">Pendiente</strong>'}
+              (${info.at})
+            </div>
+          </div>
+          <div style="display:flex; gap:6px;" class="admin-only">
+            <button class="btn btn-outline btn-sm" onclick="openAbsenceModal('${wId}')">Cambiar Reemplazo</button>
+            <button class="btn btn-green btn-sm" onclick="markPresent('${wId}')">Reintegrar</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+}
+
+function renderHistoryView() {
+  const tbody = document.getElementById('historyTableBody');
+  tbody.innerHTML = appState.history.slice(0, 120).map(h => `
+    <tr>
+      <td style="white-space:nowrap;">${h.at}</td>
+      <td><span class="badge badge-navy">${h.shift}</span></td>
+      <td><strong>${h.event}</strong></td>
+      <td>${h.detail}</td>
+    </tr>
+  `).join('');
+}
+
+/* ============================================================================
+   REPORTES REALES: PDF (jsPDF) Y EXCEL (.xlsx SheetJS)
+   ============================================================================ */
+function buildCurrentAssignmentRows() {
+  const sd = appState.shifts[currentShift];
+  const rows = [];
+
+  // M1-6 Unidad
+  const occ16 = sd.queue[0] ? resolveSlotOccupant(sd, sd.queue[0]) : null;
+  rows.push([
+    'Módulos 1 al 6 (Unidad Única)',
+    'M1, M2, M3, M4, M5, M6',
+    occ16 ? (occ16.actual ? occ16.actual.name : 'SIN REEMPLAZO') : 'Sin Asignar',
+    occ16 ? occ16.titular.type : '-',
+    occ16 && occ16.isAbsent ? `Ausente (${occ16.titular.name}) - ${occ16.reason}` : 'Activo'
+  ]);
+
+  // M7-12 (4 trabajadores)
+  ['slot1', 'slot2', 'slot3', 'slot4'].forEach((sk, i) => {
+    const occ = sd.queue[i + 1] ? resolveSlotOccupant(sd, sd.queue[i + 1]) : null;
+    const mods = (sd.m7_12[sk] || []).map(m => 'M' + m).join(', ') || 'Sin módulos';
+    rows.push([
+      `Módulos 7–12 (Trabajador #${i + 1})`,
+      mods,
+      occ ? (occ.actual ? occ.actual.name : 'SIN REEMPLAZO') : 'Sin Asignar',
+      occ ? occ.titular.type : '-',
+      occ && occ.isAbsent ? `Ausente (${occ.titular.name}) - ${occ.reason}` : 'Activo'
+    ]);
+  });
+
+  // Auditorio
+  const occAud = sd.queue[5] ? resolveSlotOccupant(sd, sd.queue[5]) : null;
+  rows.push([
+    'Auditorio',
+    'Área Auditorio',
+    occAud ? (occAud.actual ? occAud.actual.name : 'SIN REEMPLAZO') : 'Sin Asignar',
+    occAud ? occAud.titular.type : '-',
+    occAud && occAud.isAbsent ? `Ausente (${occAud.titular.name}) - ${occAud.reason}` : 'Activo'
+  ]);
+
+  // Auditoría Independiente
+  const occInd = sd.queue[6] ? resolveSlotOccupant(sd, sd.queue[6]) : null;
+  rows.push([
+    'Auditoría Independiente',
+    'Control Independiente',
+    occInd ? (occInd.actual ? occInd.actual.name : 'SIN REEMPLAZO') : 'Sin Asignar',
+    occInd ? occInd.titular.type : '-',
+    occInd && occInd.isAbsent ? `Ausente (${occInd.titular.name}) - ${occInd.reason}` : 'Activo'
+  ]);
+
+  return rows;
+}
+
+function exportPDF() {
+  try {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF();
+    const sd = appState.shifts[currentShift];
+    const now = new Date().toLocaleString('es-CL');
+
+    // Encabezado Azul Marino + Turquesa (sin gris)
+    doc.setFillColor(10, 31, 60);
+    doc.rect(0, 0, 210, 28, 'F');
+    doc.setFillColor(0, 180, 216);
+    doc.rect(0, 28, 210, 2.5, 'F');
+
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(16);
+    doc.setFont('helvetica', 'bold');
+    doc.text('PU – PICKING UNITARIO | REPORTE OPERATIVO', 14, 13);
+    doc.setFontSize(10);
+    doc.setFont('helvetica', 'normal');
+    doc.text(`Turno: ${currentShift}  |  Ciclo: #${sd.cycleNumber}  |  Estado: ${sd.status === 'paused' ? 'PAUSADO (' + sd.pauseReason + ')' : 'EN TRABAJO'}`, 14, 21);
+
+    doc.setTextColor(10, 31, 60);
+    doc.setFontSize(9);
+    doc.text(`Generado: ${now}`, 14, 37);
+
+    doc.autoTable({
+      startY: 42,
+      head: [['Estación / Puesto', 'Módulos', 'Trabajador Cubriendo', 'Tipo', 'Estado']],
+      body: buildCurrentAssignmentRows(),
+      headStyles: { fillColor: [10, 31, 60], textColor: [255, 255, 255], fontStyle: 'bold' },
+      alternateRowStyles: { fillColor: [242, 252, 254] },
+      styles: { textColor: [10, 31, 60], lineColor: [179, 238, 250], lineWidth: 0.3, fontSize: 9 }
+    });
+
+    // Tabla de Ausencias
+    const absRows = Object.entries(sd.absences).map(([wId, info]) => {
+      const w = getWorkerById(wId);
+      const r = info.replacementId ? getWorkerById(info.replacementId) : null;
+      return [w ? w.name : wId, info.reason, r ? r.name : 'SIN REEMPLAZO', info.at];
+    });
+
+    doc.autoTable({
+      startY: doc.lastAutoTable.finalY + 10,
+      head: [['Trabajador Ausente', 'Motivo', 'Reemplazo Asignado', 'Registro']],
+      body: absRows.length ? absRows : [['Sin ausencias registradas en este turno', '-', '-', '-']],
+      headStyles: { fillColor: [220, 38, 38], textColor: [255, 255, 255] },
+      alternateRowStyles: { fillColor: [254, 242, 242] },
+      styles: { textColor: [10, 31, 60], lineColor: [254, 226, 226], lineWidth: 0.3, fontSize: 9 }
+    });
+
+    // Últimos movimientos del historial
+    const histRows = appState.history.slice(0, 20).map(h => [h.at, h.shift, h.event, h.detail]);
+    doc.autoTable({
+      startY: doc.lastAutoTable.finalY + 10,
+      head: [['Fecha/Hora', 'Turno', 'Evento', 'Detalle']],
+      body: histRows,
+      headStyles: { fillColor: [0, 150, 199], textColor: [255, 255, 255] },
+      alternateRowStyles: { fillColor: [242, 252, 254] },
+      styles: { textColor: [10, 31, 60], lineColor: [179, 238, 250], lineWidth: 0.3, fontSize: 8 }
+    });
+
+    doc.save(`PU_Picking_Unitario_${currentShift}_Ciclo${sd.cycleNumber}.pdf`);
+    showToast('Reporte PDF descargado', 'ok');
+  } catch (err) {
+    console.error(err);
+    showToast('Error al generar PDF: ' + err.message, 'err');
+  }
+}
+
+function exportExcel() {
+  try {
+    const sd = appState.shifts[currentShift];
+    const wb = XLSX.utils.book_new();
+
+    // Hoja 1: Asignación Actual
+    const assignData = [
+      ['PU – PICKING UNITARIO', `Turno: ${currentShift}`, `Ciclo: #${sd.cycleNumber}`, `Estado: ${sd.status === 'paused' ? 'PAUSADO' : 'EN TRABAJO'}`],
+      [],
+      ['Estación / Puesto', 'Módulos', 'Trabajador Cubriendo', 'Tipo', 'Estado'],
+      ...buildCurrentAssignmentRows()
+    ];
+    const ws1 = XLSX.utils.aoa_to_sheet(assignData);
+    XLSX.utils.book_append_sheet(wb, ws1, 'Asignación Actual');
+
+    // Hoja 2: Trabajadores
+    const workersData = [
+      ['ID', 'Nombre', 'Tipo', 'Turno Habitual', 'Código/Tel', 'Estado en Turno Actual', 'Reemplazo'],
+      ...appState.workers.map(w => {
+        const abs = sd.absences[w.id];
+        const rep = abs && abs.replacementId ? getWorkerById(abs.replacementId) : null;
+        return [w.id, w.name, w.type, w.shift, w.code || '', abs ? `Ausente (${abs.reason})` : 'Presente', rep ? rep.name : ''];
+      })
+    ];
+    const ws2 = XLSX.utils.aoa_to_sheet(workersData);
+    XLSX.utils.book_append_sheet(wb, ws2, 'Trabajadores');
+
+    // Hoja 3: Historial
+    const histData = [
+      ['Fecha y Hora', 'Turno', 'Evento', 'Detalle'],
+      ...appState.history.map(h => [h.at, h.shift, h.event, h.detail])
+    ];
+    const ws3 = XLSX.utils.aoa_to_sheet(histData);
+    XLSX.utils.book_append_sheet(wb, ws3, 'Historial');
+
+    XLSX.writeFile(wb, `PU_Picking_Unitario_${currentShift}_Ciclo${sd.cycleNumber}.xlsx`);
+    showToast('Reporte Excel (.xlsx) descargado', 'ok');
+  } catch (err) {
+    console.error(err);
+    showToast('Error al generar Excel: ' + err.message, 'err');
+  }
+}
+
+function exportJSONBackup() {
+  const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `PU_Picking_Respaldo_${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('Respaldo JSON descargado', 'ok');
+}
+
+function importJSONBackup(event) {
+  if (!requireAdmin()) return;
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const imported = JSON.parse(e.target.result);
+      if (!imported.shifts || !imported.workers) throw new Error('Archivo inválido');
+      appState = imported;
+      saveAndSync('Respaldo Importado', 'Datos restaurados desde archivo JSON.');
+      showToast('Respaldo restaurado correctamente', 'ok');
+    } catch (err) {
+      showToast('Error al importar JSON: ' + err.message, 'err');
+    }
+  };
+  reader.readAsText(file);
+}
+
+function clearHistoryLogs() {
+  if (!requireAdmin()) return;
+  if (!confirm('¿Limpiar el historial de movimientos?')) return;
+  appState.history = [];
+  saveAndSync('Historial Reiniciado', 'Registro de historial limpiado por Administrador.');
+}
+
+async function resetToDefaultStructure() {
+  if (!requireAdmin()) return;
+  if (!confirm('¿Restablecer toda la estructura inicial? Se perderán cambios locales no respaldados.')) return;
+  const currentPinHash = appState.adminPinHash;
+  appState = createInitialState();
+  appState.adminPinHash = currentPinHash;
+  saveAndSync('Reinicio de Sistema', 'Estructura restablecida a valores iniciales.');
+  showToast('Estructura inicial restablecida', 'info');
+}
+
+/* ============================================================================
+   ACCESO ADMINISTRADOR Y NAVEGACIÓN
+   ============================================================================ */
+function openAdminModal() {
+  document.getElementById('adminLoginForm').style.display = isAdmin ? 'none' : 'block';
+  document.getElementById('adminLogoutForm').style.display = isAdmin ? 'block' : 'none';
+  document.getElementById('adminPinInput').value = '';
+  openModal('adminModal');
+  if (!isAdmin) setTimeout(() => document.getElementById('adminPinInput').focus(), 100);
+}
+
+async function verifyAdminPin() {
+  const inputPin = document.getElementById('adminPinInput').value;
+  if (!inputPin) return;
+  const hashed = await hashPin(inputPin);
+  if (hashed === appState.adminPinHash) {
+    isAdmin = true;
+    closeModal('adminModal');
+    applyAdminPermissionsUI();
+    renderAll();
+    showToast('Acceso Administrador activado', 'ok');
+  } else {
+    showToast('PIN de Administrador incorrecto', 'err');
+  }
+}
+
+function logoutAdmin() {
+  isAdmin = false;
+  closeModal('adminModal');
+  applyAdminPermissionsUI();
+  renderAll();
+  showToast('Sesión cambiada a Modo Lectura', 'info');
+}
+
+async function changeAdminPin() {
+  if (!requireAdmin()) return;
+  const np = document.getElementById('newAdminPin').value.trim();
+  if (np.length < 4) {
+    showToast('La clave debe tener al menos 4 caracteres', 'err');
+    return;
+  }
+  appState.adminPinHash = await hashPin(np);
+  document.getElementById('newAdminPin').value = '';
+  saveAndSync('Seguridad Actualizada', 'La clave de Administrador fue modificada.');
+  showToast('Clave de Administrador actualizada en todos los dispositivos', 'ok');
+}
+
+function requireAdmin() {
+  if (isAdmin) return true;
+  showToast('Acción restringida. Inicia sesión como Administrador.', 'err');
+  openAdminModal();
+  return false;
+}
+
+function applyAdminPermissionsUI() {
+  const topBtn = document.getElementById('topAdminBtn');
+  const sideBtn = document.getElementById('sidebarAdminBtn');
+
+  if (isAdmin) {
+    topBtn.className = 'btn btn-green btn-sm';
+    topBtn.textContent = '🔓 Admin Activo';
+    sideBtn.className = 'btn btn-green btn-sm';
+    sideBtn.textContent = '🔓 Admin Activo (Cerrar)';
+  } else {
+    topBtn.className = 'btn btn-primary btn-sm';
+    topBtn.textContent = '🔐 Modo Lectura';
+    sideBtn.className = 'btn btn-turq btn-sm';
+    sideBtn.textContent = '🔓 Acceso Administrador';
+  }
+
+  document.querySelectorAll('.admin-only').forEach(el => {
+    if (el.tagName === 'TH' || el.tagName === 'TD') {
+      el.style.display = isAdmin ? '' : 'none';
+    } else if (el.tagName === 'BUTTON' || el.tagName === 'LABEL') {
+      // Mantiene botones visibles en tablero pero deshabilitados si no es admin, o los oculta en formularios
+      if (el.closest('.card') && el.closest('.card').classList.contains('admin-only')) {
+        el.style.display = isAdmin ? '' : 'none';
+      } else {
+        el.disabled = !isAdmin;
+        el.style.opacity = isAdmin ? '1' : '0.5';
+      }
+    } else {
+      el.style.display = isAdmin ? '' : 'none';
+    }
+  });
+}
+
+function switchView(viewName) {
+  document.querySelectorAll('.view-section').forEach(s => s.classList.remove('active'));
+  document.getElementById('view-' + viewName).classList.add('active');
+
+  document.querySelectorAll('.nav-btn, .mobile-nav-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.view === viewName);
+  });
+}
+
+function changeShift(shiftName) {
+  currentShift = shiftName;
+  document.querySelectorAll('.shift-pill').forEach(p => {
+    p.classList.toggle('active', p.dataset.shift === shiftName);
+  });
+  document.getElementById('wShift').value = shiftName;
+  renderAll();
+}
+
+function openModal(id)  { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+function showToast(msg, type = 'info') {
+  const c = document.getElementById('toastContainer');
+  const t = document.createElement('div');
+  t.className = `toast toast-${type}`;
+  t.textContent = msg;
+  c.appendChild(t);
+  setTimeout(() => { t.remove(); }, 3400);
+}
+
+/* ============================================================================
+   ARRANQUE INICIAL
+   ============================================================================ */
+window.addEventListener('DOMContentLoaded', () => {
+  checkUrlShareParam();
+  initFirebaseFromStorage();
+  renderAll();
+});
+</script>
+</body>
+</html>
